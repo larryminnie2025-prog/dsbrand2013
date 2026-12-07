@@ -176,8 +176,100 @@ def fight_frame(A, f):
     return im
 
 
+
+# ---------------- the boys group chat ----------------
+
+BOYS = [  # (sender, text, start frame, replaces previous item)
+    ('Bricky', "Can't train tonight boys, missus wants me home", 15),
+    ('Tank', "Same. Leg's still sore from Sunday", 45),
+    ('Gazza', 'Reckon I\'ve got a cold coming', 75),
+    ('Shorty', "it's raining tho", 105),
+    ('DOTS', '', 120),
+    ('COACH', 'No one likes you.', 150),
+    ('COACH', 'No one cares.', 180),
+    ('COACH', 'Rip it up.', 210),
+    ('Bricky', 'in.', 240), ('Tank', 'in.', 255), ('Gazza', 'in.', 270), ('Shorty', 'in.', 285),
+]
+CHAT_TOP, CHAT_BOT = 500, 1470
+
+
+def boys_assets():
+    tmp = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    items = []
+    for who, text, st in BOYS:
+        if who == 'DOTS':
+            L = Image.new('RGBA', (W, 90), (0, 0, 0, 0))
+            d = ImageDraw.Draw(L)
+            d.rounded_rectangle((W - 80 - 170, 0, W - 80, 86), 40, fill=(70, 20, 40, 255))
+            items.append(dict(L=L, st=st, end=150, dots=True, push=True))
+            continue
+        coach = who == 'COACH'
+        f = inter(62 if coach else 46, 'Bold' if coach else 'SemiBold')
+        lines = wrap(tmp, text, f, 700)
+        lh = 76 if coach else 58
+        tw = max(tmp.textlength(l, font=f) for l in lines)
+        bw_, bh = int(tw + 76), lh * len(lines) + 44
+        name_h = 0 if coach else 40
+        L = Image.new('RGBA', (W, bh + name_h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        x0 = W - 80 - bw_ if coach else 80
+        if not coach:
+            d.text((x0 + 20, 0), who, font=inter(28, 'SemiBold'), fill=GREY)
+        d.rounded_rectangle((x0, name_h, x0 + bw_, name_h + bh), 38,
+                            fill=PINK + (255,) if coach else BUB + (255,))
+        for i, l in enumerate(lines):
+            d.text((x0 + 38, name_h + 20 + i * lh), l, font=f, fill=BLACK if coach else WHITE)
+        items.append(dict(L=L, st=st, end=None, dots=False, push=(st != 150)))
+    head = Image.new('RGBA', (W, CHAT_TOP), BLACK + (255,))
+    d = ImageDraw.Draw(head)
+    spaced(d, 190, 'POV', cinzel(34), PINK, 12)
+    center(d, 240, 'THE GROUP CHAT AN HOUR', anton(68), WHITE)
+    center(d, 318, 'BEFORE SESSION', anton(68), WHITE)
+    d.line((80, 420, W - 80, 420), fill=(40, 38, 42), width=2)
+    d.text((80, 440), 'THE BOYS', font=inter(34, 'Bold'), fill=WHITE)
+    d.text((80 + d.textlength('THE BOYS', font=inter(34, 'Bold')) + 20, 446), '5 members',
+           font=inter(26, 'Regular'), fill=GREY)
+    fade = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
+    for i in range(60):
+        ImageDraw.Draw(fade).line((0, i, W, i), fill=BLACK + (int(255 * (1 - i / 59)),))
+    return dict(items=items, head=head, fade=fade, sign=signoff())
+
+
+def boys_frame(A, f):
+    END = 330
+    if f >= END:
+        return A['sign'].copy()
+    im = Image.new('RGBA', (W, H), BLACK + (255,))
+    vis = [it for it in A['items'] if it['st'] <= f and (it['end'] is None or f < it['end'])]
+    gap = 26
+    newest = vis[-1] if vis else None
+    push = 0
+    if newest and newest['push']:
+        push = (1 - ease((f - newest['st']) / 5)) * (newest['L'].height + gap)
+    y = CHAT_BOT + push
+    for it in reversed(vis):
+        y -= it['L'].height
+        if y + it['L'].height < CHAT_TOP - 100:
+            break
+        if it is newest and f - it['st'] < 5:
+            pop(im, it['L'], (0, y), f, it['st'], frames=5)
+        else:
+            im.alpha_composite(it['L'], (0, int(y)))
+        if it['dots']:
+            d = ImageDraw.Draw(im)
+            for i in range(3):
+                on = (f // 5) % 3 == i
+                d.ellipse((W - 80 - 140 + i * 40, y + 32, W - 80 - 116 + i * 40, y + 56),
+                          fill=PINK if on else (130, 40, 80))
+        y -= gap
+    im.alpha_composite(A['head'], (0, 0))
+    im.alpha_composite(A['fade'], (0, CHAT_TOP))
+    return im
+
+
 REELS = {
     'alarm': (alarm_assets, alarm_frame, 348, 'DSGym_Reel_5am_alarm.mp4', [160, 200, 240, 300]),
+    'boys': (boys_assets, boys_frame, 408, 'DSGym_Reel_the_boys.mp4', [110, 165, 225, 300]),
     'fight': (fight_assets, fight_frame, 363, 'DSGym_Reel_light_day.mp4', [65, 160, 200, 250, 320]),
 }
 
