@@ -119,6 +119,22 @@ ADS = [
     dict(id='07_singlets', grid=['king_singlet.jpg', 'reaper_singlet.jpg', 'neon_singlet.jpg'],
          kicker='SINGLETS ARE IN', line=['SQUEEZE. SQUEEZE.', 'F**KN ~HARDER.~'],
          product='KING  ·  REAPER  ·  CLASSIC CROWN NEON', price='SINGLETS $50  ·  EVERY DROP 01 PRINT'),
+    dict(id='08_heart', img='heart_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['LOVE THAT ~PAIN,~ LAD.'], product='HEART IN HANDS TEE  ·  LOVE THAT PAIN'),
+    dict(id='09_thorn', img='thorn_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['FEEL THE ~PAIN.~'], product='THORN & LILY TEE  ·  PAIN IS THE PRICE'),
+    dict(id='10_angels', grid=['fallen_tee.jpg', 'risen_tee.jpg'], kicker='DS GYM  ·  DROP 01',
+         line=['AGAIN. AGAIN.', '~AGAIN.~'], product='FALLEN ANGEL  ·  RISEN ANGEL'),
+    dict(id='11_new_in', grid=['laurel_tee.jpg', 'silk_tee.jpg', 'veil_tee.jpg'], kicker='NEW IN  ·  DROP 01',
+         line=["LET'S F**KN ~GO.~"], product='LAUREL  ·  SILK CROSS  ·  VEIL'),
+    dict(id='12_calvary', img='calvary_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['YOU WANT TO BE', 'F**KN FRAIL? ~LIFT.~'], product='CALVARY TEE  ·  GOD CONQUERS FEAR'),
+    dict(id='13_king', img='king_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['YOU LIFTING IT, OR IS', '~IT LIFTING YOU?~'], product='KING TEE  ·  RULE YOURSELF FIRST'),
+    dict(id='14_wing', img='wing_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['PAY ~ATTENTION.~'], product='WING & SERPENT TEE  ·  LIFT HEAVIER'),
+    dict(id='15_divine', img='divine_tee.jpg', fy=0.5, kicker='DS GYM  ·  DROP 01',
+         line=['DID I SAY ONE MORE?', '~ANOTHER REP.~'], product='DIVINE STRENGTH TEE  ·  FIND YOURS'),
 ]
 
 only = sys.argv[1:]
