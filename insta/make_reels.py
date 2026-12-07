@@ -34,7 +34,8 @@ def pop(base, layer, xy, f, start, frames=5, slide=0):
     base.alpha_composite(L, (int(x - (lw - layer.width) / 2), int(y - (lh - layer.height) / 2)))
 
 
-def text_layer(lines, fs_max, maxw=960, gap=1.08):
+def text_layer(lines, fs_max, maxw=800, gap=1.08, cx=470):
+    # kept clear of the like/comment/share buttons on the right
     tmp = ImageDraw.Draw(Image.new('RGB', (1, 1)))
     fs = fs_max
     while any(tmp.textlength(l.replace('~', ''), font=anton(fs)) > maxw for l in lines):
@@ -43,7 +44,7 @@ def text_layer(lines, fs_max, maxw=960, gap=1.08):
     im = Image.new('RGBA', (W, lh * len(lines) + int(fs * 0.3)), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     for i, l in enumerate(lines):
-        two_tone(d, i * lh, l, anton(fs))
+        two_tone(d, i * lh, l, anton(fs), cx=cx)
     return im
 
 
