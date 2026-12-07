@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Square__make_api_request_read",
+      "mcp__Square__get_service_info",
+      "mcp__Square__get_type_info",
+      "mcp__Parallel_Search__web_fetch",
+      "mcp__Parallel_Search__web_search",
+      "mcp__Claude_Docs__batch",
+      "mcp__Claude_Docs__update",
+      "mcp__Claude_Docs__read",
+      "mcp__Claude_Docs__guide",
+      "mcp__Claude_Docs__query",
+      "SendUserFile"
+    ]
+  }
+}
