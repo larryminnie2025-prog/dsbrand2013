@@ -6,6 +6,11 @@ from make_insta import (anton, cinzel, inter, spaced, center, two_tone, crown_cr
                         cover, bw, wrap, SRC, BLACK, WHITE, PINK, GREY, BUB)
 
 W, H, FPS = 1080, 1920, 30
+
+
+def garage_bg(name, blur=7, bright=0.33):
+    im = bw(cover(Image.open(f'{SRC}/{name}.jpg').convert('RGB'), W, H, 0.5), 1.15)
+    return ImageEnhance.Brightness(im.filter(ImageFilter.GaussianBlur(blur))).enhance(bright).convert('RGBA')
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -58,8 +63,7 @@ def signoff():
 # ---------------- 5AM alarm ----------------
 
 def alarm_assets():
-    bg = bw(cover(Image.open(f'{SRC}/classic_gym.jpg').convert('RGB'), W, H, 0.5), 1.1)
-    bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(16)), ).enhance(0.32).convert('RGBA')
+    bg = garage_bg('garage_night', blur=9, bright=0.36)
 
     def clock(t):
         L = Image.new('RGBA', (W, 380), (0, 0, 0, 0))
@@ -146,7 +150,7 @@ def fight_assets():
     crown_cross(d, 125, 33, 16, BLACK)
     d.text((180, 26), 'Garage Coach', font=inter(36, 'Bold'), fill=WHITE)
     d.text((180, 68), 'online', font=inter(26, 'Regular'), fill=PINK)
-    return dict(head=head, chat=chat, bubbles=bubbles, y_end=y,
+    return dict(bg=garage_bg('garage_door', bright=0.24), head=head, chat=chat, bubbles=bubbles, y_end=y,
                 l1=text_layer(['DO WHAT I'], 150), l2=text_layer(['~F**KN SAY,~ LAD.'], 150),
                 sign=signoff())
 
@@ -162,7 +166,7 @@ def fight_frame(A, f):
     END = 285
     if f >= END:
         return A['sign'].copy()
-    im = Image.new('RGBA', (W, H), BLACK + (255,))
+    im = A['bg'].copy()
     im.alpha_composite(A['head'], (0, 0))
     im.alpha_composite(A['chat'], (0, 430))
     for L, x, y, st, who in A['bubbles']:
@@ -220,7 +224,7 @@ def boys_assets():
         for i, l in enumerate(lines):
             d.text((x0 + 38, name_h + 20 + i * lh), l, font=f, fill=BLACK if coach else WHITE)
         items.append(dict(L=L, st=st, end=None, dots=False, push=(st != 150)))
-    head = Image.new('RGBA', (W, CHAT_TOP), BLACK + (255,))
+    head = Image.new('RGBA', (W, CHAT_TOP), (0, 0, 0, 0))
     d = ImageDraw.Draw(head)
     spaced(d, 190, 'POV', cinzel(34), PINK, 12)
     center(d, 240, 'THE GROUP CHAT AN HOUR', anton(68), WHITE)
@@ -232,14 +236,14 @@ def boys_assets():
     fade = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
     for i in range(60):
         ImageDraw.Draw(fade).line((0, i, W, i), fill=BLACK + (int(255 * (1 - i / 59)),))
-    return dict(items=items, head=head, fade=fade, sign=signoff())
+    return dict(bg=garage_bg('garage_cables'), items=items, head=head, fade=fade, sign=signoff())
 
 
 def boys_frame(A, f):
     END = 330
     if f >= END:
         return A['sign'].copy()
-    im = Image.new('RGBA', (W, H), BLACK + (255,))
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     vis = [it for it in A['items'] if it['st'] <= f and (it['end'] is None or f < it['end'])]
     gap = 26
     newest = vis[-1] if vis else None
@@ -262,9 +266,18 @@ def boys_frame(A, f):
                 d.ellipse((W - 80 - 140 + i * 40, y + 32, W - 80 - 116 + i * 40, y + 56),
                           fill=PINK if on else (130, 40, 80))
         y -= gap
-    im.alpha_composite(A['head'], (0, 0))
-    im.alpha_composite(A['fade'], (0, CHAT_TOP))
-    return im
+    # clip the chat under the header with a soft fade
+    mask = Image.new('L', (W, H), 255)
+    md = ImageDraw.Draw(mask)
+    md.rectangle((0, 0, W, CHAT_TOP), fill=0)
+    for i in range(60):
+        md.line((0, CHAT_TOP + i, W, CHAT_TOP + i), fill=int(255 * i / 59))
+    chat = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    chat.paste(im, (0, 0), mask)
+    out = A['bg'].copy()
+    out.alpha_composite(chat)
+    out.alpha_composite(A['head'], (0, 0))
+    return out
 
 
 REELS = {
