@@ -1,0 +1,207 @@
+"""DS Gym Reels: 5AM alarm and light-day text fight. Silent, 1080x1920, 30 fps.
+Run: python3 make_reels.py [alarm|fight] [--stills]"""
+import os, sys, subprocess
+from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
+from make_insta import (anton, cinzel, inter, spaced, center, two_tone, crown_cross,
+                        cover, bw, wrap, SRC, BLACK, WHITE, PINK, GREY, BUB)
+
+W, H, FPS = 1080, 1920, 30
+OUT = os.path.dirname(os.path.abspath(__file__))
+
+
+def ease(t):
+    t = max(0.0, min(1.0, t))
+    return 1 - (1 - t) ** 3
+
+
+def pop(base, layer, xy, f, start, frames=5, slide=0):
+    """Paste RGBA layer; from `start` it scales 1.18 -> 1.0 (or slides up by `slide`)."""
+    if f < start:
+        return
+    t = ease((f - start) / frames)
+    x, y = xy
+    if slide:
+        base.alpha_composite(layer, (int(x), int(y + slide * (1 - t))))
+        return
+    s = 1.18 - 0.18 * t
+    lw, lh = int(layer.width * s), int(layer.height * s)
+    L = layer.resize((lw, lh), Image.LANCZOS)
+    base.alpha_composite(L, (int(x - (lw - layer.width) / 2), int(y - (lh - layer.height) / 2)))
+
+
+def text_layer(lines, fs_max, maxw=960, gap=1.08):
+    tmp = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    fs = fs_max
+    while any(tmp.textlength(l.replace('~', ''), font=anton(fs)) > maxw for l in lines):
+        fs -= 4
+    lh = int(fs * gap)
+    im = Image.new('RGBA', (W, lh * len(lines) + int(fs * 0.3)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    for i, l in enumerate(lines):
+        two_tone(d, i * lh, l, anton(fs))
+    return im
+
+
+def signoff():
+    im = Image.new('RGBA', (W, H), BLACK + (255,))
+    d = ImageDraw.Draw(im)
+    crown_cross(d, W // 2, 470, 70, PINK)
+    center(d, 720, 'GARAGE COACH', anton(150), WHITE)
+    center(d, 900, 'DM ME', anton(210), PINK)
+    spaced(d, 1200, 'LIFE COACHING  ·  GYM TALK  ·  MEAL TALK', cinzel(30), WHITE, 6)
+    spaced(d, 1270, 'JOIN THE CREW.', cinzel(40), WHITE, 10)
+    d.rectangle((490, 1360, 590, 1366), fill=PINK)
+    spaced(d, 1400, 'DS-GYM.SQUARE.SITE', inter(28, 'SemiBold'), GREY, 4)
+    return im
+
+
+# ---------------- 5AM alarm ----------------
+
+def alarm_assets():
+    bg = bw(cover(Image.open(f'{SRC}/classic_gym.jpg').convert('RGB'), W, H, 0.5), 1.1)
+    bg = ImageEnhance.Brightness(bg.filter(ImageFilter.GaussianBlur(16)), ).enhance(0.32).convert('RGBA')
+
+    def clock(t):
+        L = Image.new('RGBA', (W, 380), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        center(d, 0, 'Monday 7 December', inter(40, 'Medium'), WHITE)
+        center(d, 40, t, inter(260, 'SemiBold'), WHITE)
+        return L
+
+    def note(msg, hot):
+        L = Image.new('RGBA', (940, 170), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        d.rounded_rectangle((0, 0, 939, 169), 40, fill=(34, 32, 36, 245))
+        d.rounded_rectangle((30, 35, 130, 135), 24, fill=PINK)
+        crown_cross(d, 80, 50, 22, BLACK)
+        d.text((156, 34), 'GARAGE COACH', font=inter(32, 'SemiBold'), fill=WHITE)
+        d.text((870 - d.textlength('now', font=inter(28, 'Regular')), 36), 'now', font=inter(28, 'Regular'), fill=GREY)
+        d.text((156, 82), msg, font=inter(44, 'SemiBold' if hot else 'Regular'), fill=PINK if hot else WHITE)
+        return L
+
+    def snooze():
+        L = Image.new('RGBA', (520, 130), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        d.rounded_rectangle((0, 0, 519, 129), 65, fill=(60, 58, 62, 255))
+        center(d, 34, 'SNOOZE', inter(50, 'SemiBold'), WHITE, cx=260)
+        return L
+
+    return dict(bg=bg, c459=clock('4:59'), c500=clock('5:00'),
+                n=[note("Let's f**kn go.", False), note('You want to be f**kn frail?', False), note('Lift.', True)],
+                snooze=snooze(), no=text_layer(['~NO.~'], 240),
+                cap=text_layer(['YOUR ~5AM~ ALARM.'], 130), sign=signoff())
+
+
+def alarm_frame(A, f):
+    END = 270
+    if f >= END:
+        return A['sign'].copy()
+    im = A['bg'].copy()
+    im.alpha_composite(A['c459'] if f < 120 else A['c500'], (0, 230))
+    for i, st in enumerate((30, 60, 90)):
+        pop(im, A['n'][i], (70, 660 + i * 195), f, st, frames=6, slide=60)
+    if f >= 135:
+        if f < 180:
+            pop(im, A['snooze'], (280, 1320), f, 135)
+        else:  # NO. stamps, snooze falls off the screen
+            fall = ease((f - 180) / 30) * 900
+            S = A['snooze'].rotate(-min(25, (f - 180) * 1.5), expand=True, resample=Image.BICUBIC)
+            im.alpha_composite(S, (280, int(1320 + fall)))
+    if f < 225:
+        pop(im, A['no'], (0, 1180), f, 180, frames=4)
+    if f >= 225:
+        pop(im, A['cap'], (0, 1260), f, 225, frames=4)
+    return im
+
+
+# ---------------- text fight ----------------
+
+def fight_assets():
+    msgs = [('me', 'Can we go light today?', 30),
+            ('coach', 'Did I say one more?', 75),
+            ('me', "That's literally the first set", 105),
+            ('coach', 'Another rep.', 150)]
+    f = inter(50, 'SemiBold')
+    tmp = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    bubbles, y = [], 560
+    for who, text, st in msgs:
+        tw = tmp.textlength(text, font=f)
+        bw_, bh = int(tw + 72), 104
+        L = Image.new('RGBA', (bw_, bh), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        d.rounded_rectangle((0, 0, bw_ - 1, bh - 1), 36, fill=(BUB if who == 'me' else PINK) + (255,))
+        d.text((36, 22), text, font=f, fill=WHITE if who == 'me' else BLACK)
+        x = W - 80 - bw_ if who == 'me' else 80
+        bubbles.append((L, x, y, st, who))
+        y += bh + 34
+    head = Image.new('RGBA', (W, 460), (0, 0, 0, 0))
+    d = ImageDraw.Draw(head)
+    spaced(d, 210, 'POV', cinzel(34), PINK, 12)
+    center(d, 262, 'YOU ASK THE GARAGE COACH', anton(70), WHITE)
+    center(d, 342, 'FOR A LIGHT DAY', anton(70), WHITE)
+    chat = Image.new('RGBA', (W, 120), (0, 0, 0, 0))
+    d = ImageDraw.Draw(chat)
+    d.line((80, 0, W - 80, 0), fill=(40, 38, 42), width=2)
+    d.ellipse((90, 24, 160, 94), fill=PINK)
+    crown_cross(d, 125, 33, 16, BLACK)
+    d.text((180, 26), 'Garage Coach', font=inter(36, 'Bold'), fill=WHITE)
+    d.text((180, 68), 'online', font=inter(26, 'Regular'), fill=PINK)
+    return dict(head=head, chat=chat, bubbles=bubbles, y_end=y,
+                l1=text_layer(['DO WHAT I'], 150), l2=text_layer(['~F**KN SAY,~ LAD.'], 150),
+                sign=signoff())
+
+
+def dots(im, x, y, f):
+    d = ImageDraw.Draw(im)
+    for i in range(3):
+        on = (f // 5) % 3 == i
+        d.ellipse((x + i * 36, y, x + 22 + i * 36, y + 22), fill=PINK if on else (110, 40, 70))
+
+
+def fight_frame(A, f):
+    END = 285
+    if f >= END:
+        return A['sign'].copy()
+    im = Image.new('RGBA', (W, H), BLACK + (255,))
+    im.alpha_composite(A['head'], (0, 0))
+    im.alpha_composite(A['chat'], (0, 430))
+    for L, x, y, st, who in A['bubbles']:
+        if who == 'coach' and st - 30 <= f < st:
+            dots(im, 100, y + 40, f)
+        pop(im, L, (x, y), f, st, frames=5, slide=40)
+    if 180 <= f < 210:
+        dots(im, 100, A['y_end'] + 20, f)
+    pop(im, A['l1'], (0, A['y_end'] + 50), f, 210, frames=4)
+    pop(im, A['l2'], (0, A['y_end'] + 210), f, 225, frames=4)
+    return im
+
+
+REELS = {
+    'alarm': (alarm_assets, alarm_frame, 348, 'DSGym_Reel_5am_alarm.mp4', [160, 200, 240, 300]),
+    'fight': (fight_assets, fight_frame, 363, 'DSGym_Reel_light_day.mp4', [65, 160, 200, 250, 320]),
+}
+
+
+def render(name, stills=False):
+    mk, frame, n, fn, checks = REELS[name]
+    A = mk()
+    if stills:
+        for f in checks:
+            frame(A, f).convert('RGB').save(f'/tmp/claude-0/s/621660594336/scratchpad/{name}_{f}.jpg')
+        return
+    out = os.path.join(OUT, fn)
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
+                          '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'slow',
+                          '-crf', '18', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
+                          '-vf', 'scale=out_range=tv', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    for f in range(n):
+        p.stdin.write(frame(A, f).convert('RGB').tobytes())
+    p.stdin.close()
+    p.wait()
+    print(out)
+
+
+if __name__ == '__main__':
+    names = [a for a in sys.argv[1:] if not a.startswith('--')] or list(REELS)
+    for nm in names:
+        render(nm, '--stills' in sys.argv)
