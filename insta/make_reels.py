@@ -61,6 +61,40 @@ def signoff():
     return im
 
 
+def tee_signoff(img, kicker, fy=0.5, zoom=0.86):
+    """End card that sells the tee: matching tee photo, a one-line wink, the shop, DM ME underneath."""
+    base = Image.new('RGBA', (W, H), BLACK + (255,))
+    d = ImageDraw.Draw(base)
+    crown_cross(d, W // 2, 150, 34, PINK)
+    d2 = ImageDraw.Draw(base)
+    center(d2, 1105, 'DS GYM TEES', anton(104), WHITE)
+    link = 'DS-GYM.SQUARE.SITE'
+    f = inter(46, 'Bold')
+    tw = d2.textlength(link, font=f)
+    d2.text(((W - tw) / 2, 1250), link, font=f, fill=WHITE)
+    d2.rectangle(((W - tw) / 2, 1314, (W + tw) / 2, 1319), fill=PINK)
+    spaced(d2, 1360, 'FROM $50  ·  EST. 2013  ·  MELBOURNE', cinzel(26), GREY, 6)
+    spaced(d2, 1420, 'DM ME  ·  JOIN THE CREW.', cinzel(30), WHITE, 8)
+    ph = Image.open(f'{SRC}/{img}').convert('RGB')
+    side = int(min(ph.size) * zoom)
+    x0 = (ph.width - side) // 2
+    y0 = int((ph.height - side) * fy)
+    ph = ph.crop((x0, y0, x0 + side, y0 + side)).resize((640, 640), Image.LANCZOS)
+    m = Image.new('L', (640, 640), 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, 639, 639), 36, fill=255)
+    photo = Image.new('RGBA', (652, 652), (0, 0, 0, 0))
+    ImageDraw.Draw(photo).rounded_rectangle((0, 0, 651, 651), 40, fill=PINK + (255,))
+    photo.paste(ph, (6, 6), m)
+    return dict(base=base, photo=photo, kick=text_layer([kicker], 92, maxw=900, cx=540))
+
+
+def sign_frame(S, t):
+    im = S['base'].copy()
+    pop(im, S['kick'], (0, 255), t, 0, frames=5)
+    pop(im, S['photo'], ((W - 652) // 2, 410), t, 3, frames=6, slide=90)
+    return im
+
+
 # ---------------- 5AM alarm ----------------
 
 def alarm_assets():
@@ -94,13 +128,14 @@ def alarm_assets():
     return dict(bg=bg, c459=clock('4:59'), c500=clock('5:00'),
                 n=[note("Let's f**kn go.", False), note('You want to be f**kn frail?', False), note('Lift.', True)],
                 snooze=snooze(), no=text_layer(['~NO.~'], 240),
-                cap=text_layer(['YOUR ~5AM~ ALARM.'], 130), sign=signoff())
+                cap=text_layer(['YOUR ~5AM~ ALARM.'], 130),
+                sign=tee_signoff('heart_tee.jpg', 'FOR THE ~5AM~ CREW.'))
 
 
 def alarm_frame(A, f):
     END = 270
     if f >= END:
-        return A['sign'].copy()
+        return sign_frame(A['sign'], f - END)
     im = A['bg'].copy()
     im.alpha_composite(A['c459'] if f < 120 else A['c500'], (0, 230))
     for i, st in enumerate((30, 60, 90)):
@@ -153,7 +188,7 @@ def fight_assets():
     d.text((180, 68), 'online', font=inter(26, 'Regular'), fill=PINK)
     return dict(bg=garage_bg('garage_door', bright=0.24), head=head, chat=chat, bubbles=bubbles, y_end=y,
                 l1=text_layer(['DO WHAT I'], 150), l2=text_layer(['~F**KN SAY,~ LAD.'], 150),
-                sign=signoff())
+                sign=tee_signoff('silk_tee.jpg', 'NO ~LIGHT~ DAYS.'))
 
 
 def dots(im, x, y, f):
@@ -166,7 +201,7 @@ def dots(im, x, y, f):
 def fight_frame(A, f):
     END = 285
     if f >= END:
-        return A['sign'].copy()
+        return sign_frame(A['sign'], f - END)
     im = A['bg'].copy()
     im.alpha_composite(A['head'], (0, 0))
     im.alpha_composite(A['chat'], (0, 430))
@@ -237,13 +272,14 @@ def boys_assets():
     fade = Image.new('RGBA', (W, 60), (0, 0, 0, 0))
     for i in range(60):
         ImageDraw.Draw(fade).line((0, i, W, i), fill=BLACK + (int(255 * (1 - i / 59)),))
-    return dict(bg=garage_bg('garage_cables'), items=items, head=head, fade=fade, sign=signoff())
+    return dict(bg=garage_bg('garage_cables'), items=items, head=head, fade=fade,
+                sign=tee_signoff('crew.jpg', 'THE BOYS ARE ~IN.~', fy=0.55, zoom=1.0))
 
 
 def boys_frame(A, f):
     END = 330
     if f >= END:
-        return A['sign'].copy()
+        return sign_frame(A['sign'], f - END)
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     vis = [it for it in A['items'] if it['st'] <= f and (it['end'] is None or f < it['end'])]
     gap = 26
@@ -319,13 +355,14 @@ def barbell_assets():
     kgs = {k: text_layer([(f'~{k} KG~' if k == 200 else f'{k} ~KG~')], 190) for k in (20, 60, 100, 150, 200)}
     return dict(bg=garage_bg('garage_door', bright=0.26), head=head, kgs=kgs,
                 plates={20: plate_img(20), 25: plate_img(25)},
-                lines=[(st, text_layer(ls, fs)) for st, ls, fs in BB_LINES], sign=signoff())
+                lines=[(st, text_layer(ls, fs)) for st, ls, fs in BB_LINES],
+                sign=tee_signoff('spartan_life.jpg', 'LIFT IT ~PROPERLY.~', fy=0.32, zoom=0.98))
 
 
 def barbell_frame(A, f):
     END = 330
     if f >= END:
-        return A['sign'].copy()
+        return sign_frame(A['sign'], f - END)
     im = A['bg'].copy()
     im.alpha_composite(A['head'], (0, 0))
 
@@ -428,13 +465,13 @@ def system_assets():
         ticks.append((L, st))
     return dict(bg=garage_bg('garage_cables', bright=0.22), head=head, err=err, ticks=ticks,
                 l1=text_layer(['YOU AGAINST YOU.'], 120), l2=text_layer(['~RIP IT, BIG DOG.~'], 120),
-                sign=signoff())
+                sign=tee_signoff('laurel_tee.jpg', 'DISCIPLINE ~INSTALLED.~'))
 
 
 def system_frame(A, f):
     END = 285
     if f >= END:
-        return A['sign'].copy()
+        return sign_frame(A['sign'], f - END)
     im = A['bg'].copy()
     im.alpha_composite(A['head'], (0, 0))
     k = max(0, 1 - (f - SYS_ERR) / 8) if f >= SYS_ERR else 0
@@ -477,7 +514,131 @@ def system_frame(A, f):
     return im
 
 
+# ---------------- fit check: the coach rates your gym fit ----------------
+
+FIT = [  # (who, text or IMG:name, start). Coach lines are his; 'me' lines are drafts.
+    ('me', 'New gym fit. Thoughts?', 20),
+    ('me', 'IMG:plain', 30),
+    ('dots', '', 45),
+    ('coach', 'My girlfriend lifts harder.', 75),
+    ('me', "It's a shirt bro", 105),
+    ('dots', '', 120),
+    ('coach', 'Pay attention.', 150),
+    ('coach', 'IMG:heart_tee.jpg', 165),
+    ('coach', 'Love that pain, lad.', 180),
+    ('me', 'where do I get that', 210),
+    ('dots', '', 222),
+    ('coach', 'Get it, big dog.', 240),
+]
+FIT_TOP, FIT_BOT = 560, 1470
+
+
+def plain_tee(s=330):
+    L = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(L)
+    d.rounded_rectangle((0, 0, s - 1, s - 1), 36, fill=(66, 64, 70, 255))
+    c, k = s / 2, s / 330
+    tee = [(c - 70, 70), (c - 30, 60), (c - 18, 78), (c + 18, 78), (c + 30, 60), (c + 70, 70), (c + 125, 120),
+           (c + 95, 160), (c + 66, 140), (c + 66, 270), (c - 66, 270), (c - 66, 140), (c - 95, 160), (c - 125, 120)]
+    d.polygon([(c + (x - c) * k, y * k) for x, y in tee], fill=(150, 148, 152))
+    d.chord((c - 20, 66, c + 20, 92), 0, 180, fill=(66, 64, 70))
+    return L
+
+
+def photo_bubble(img, s=360):
+    ph = Image.open(f'{SRC}/{img}').convert('RGB')
+    side = int(min(ph.size) * .86)
+    x0, y0 = (ph.width - side) // 2, (ph.height - side) // 2
+    ph = ph.crop((x0, y0, x0 + side, y0 + side)).resize((s - 12, s - 12), Image.LANCZOS)
+    L = Image.new('RGBA', (s, s), (0, 0, 0, 0))
+    ImageDraw.Draw(L).rounded_rectangle((0, 0, s - 1, s - 1), 38, fill=PINK + (255,))
+    m = Image.new('L', ph.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, ph.width - 1, ph.height - 1), 32, fill=255)
+    L.paste(ph, (6, 6), m)
+    return L
+
+
+def fit_assets():
+    tmp = ImageDraw.Draw(Image.new('RGB', (1, 1)))
+    items = []
+    for i, (who, text, st) in enumerate(FIT):
+        if who == 'dots':
+            L = Image.new('RGBA', (W, 90), (0, 0, 0, 0))
+            ImageDraw.Draw(L).rounded_rectangle((80, 0, 250, 86), 40, fill=(70, 20, 40, 255))
+            items.append(dict(L=L, st=st, end=FIT[i + 1][2], dots=True, push=True))
+            continue
+        coach = who == 'coach'
+        after_dots = i > 0 and FIT[i - 1][0] == 'dots'
+        if text.startswith('IMG:'):
+            B = plain_tee() if text == 'IMG:plain' else photo_bubble(text[4:])
+            L = Image.new('RGBA', (W, B.height), (0, 0, 0, 0))
+            L.alpha_composite(B, (80 if coach else W - 80 - B.width, 0))
+        else:
+            big = text == 'Get it, big dog.'
+            f = inter(70 if big else 54 if coach else 46, 'Bold' if coach else 'SemiBold')
+            tw = tmp.textlength(text, font=f)
+            bw_, bh = int(tw + 76), (112 if big else 96 if coach else 88)
+            L = Image.new('RGBA', (W, bh), (0, 0, 0, 0))
+            d = ImageDraw.Draw(L)
+            x0 = 80 if coach else W - 80 - bw_
+            d.rounded_rectangle((x0, 0, x0 + bw_, bh), 38, fill=(PINK if coach else BUB) + (255,))
+            d.text((x0 + 38, (bh - f.size * 1.2) / 2), text, font=f, fill=BLACK if coach else WHITE)
+        items.append(dict(L=L, st=st, end=None, dots=False, push=not after_dots))
+    head = Image.new('RGBA', (W, FIT_TOP), (0, 0, 0, 0))
+    d = ImageDraw.Draw(head)
+    spaced(d, 190, 'POV', cinzel(34), PINK, 12)
+    center(d, 240, 'YOU SEND THE GARAGE COACH', anton(68), WHITE)
+    center(d, 318, 'YOUR NEW GYM FIT', anton(68), WHITE)
+    d.line((80, 430, W - 80, 430), fill=(40, 38, 42), width=2)
+    d.ellipse((90, 452, 160, 522), fill=PINK)
+    crown_cross(d, 125, 461, 16, BLACK)
+    d.text((180, 454), 'Garage Coach', font=inter(36, 'Bold'), fill=WHITE)
+    d.text((180, 496), 'online', font=inter(26, 'Regular'), fill=PINK)
+    return dict(bg=garage_bg('garage_night', blur=9, bright=0.26), items=items, head=head,
+                sign=tee_signoff('heart_tee.jpg', 'FIT CHECK: ~PASSED.~'))
+
+
+def fit_frame(A, f):
+    END = 300
+    if f >= END:
+        return sign_frame(A['sign'], f - END)
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    vis = [it for it in A['items'] if it['st'] <= f and (it['end'] is None or f < it['end'])]
+    gap = 26
+    newest = vis[-1] if vis else None
+    push = 0
+    if newest and newest['push']:
+        push = (1 - ease((f - newest['st']) / 5)) * (newest['L'].height + gap)
+    y = FIT_BOT + push
+    for it in reversed(vis):
+        y -= it['L'].height
+        if y + it['L'].height < FIT_TOP - 100:
+            break
+        if it is newest and f - it['st'] < 5:
+            pop(im, it['L'], (0, y), f, it['st'], frames=5)
+        else:
+            im.alpha_composite(it['L'], (0, int(y)))
+        if it['dots']:
+            d = ImageDraw.Draw(im)
+            for i in range(3):
+                on = (f // 5) % 3 == i
+                d.ellipse((110 + i * 40, y + 32, 134 + i * 40, y + 56), fill=PINK if on else (130, 40, 80))
+        y -= gap
+    mask = Image.new('L', (W, H), 255)
+    md = ImageDraw.Draw(mask)
+    md.rectangle((0, 0, W, FIT_TOP), fill=0)
+    for i in range(60):
+        md.line((0, FIT_TOP + i, W, FIT_TOP + i), fill=int(255 * i / 59))
+    chat = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    chat.paste(im, (0, 0), mask)
+    out = A['bg'].copy()
+    out.alpha_composite(chat)
+    out.alpha_composite(A['head'], (0, 0))
+    return out
+
+
 REELS = {
+    'fit': (fit_assets, fit_frame, 378, 'DSGym_Reel_fit_check.mp4', [40, 90, 112, 158, 172, 186, 215, 250, 330]),
     'system': (system_assets, system_frame, 363, 'DSGym_Reel_system.mp4', [60, 100, 140, 170, 200, 225, 250, 300]),
     'barbell': (barbell_assets, barbell_frame, 408, 'DSGym_Reel_barbell.mp4', [20, 60, 120, 180, 214, 228, 240, 290, 340]),
     'alarm': (alarm_assets, alarm_frame, 348, 'DSGym_Reel_5am_alarm.mp4', [160, 200, 240, 300]),

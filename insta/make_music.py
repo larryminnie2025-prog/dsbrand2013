@@ -382,8 +382,23 @@ def system(style):
     return M
 
 
+def fit_check(style):
+    M = Mix(378)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=150, end=300)
+    for f in (20, 30, 105, 210):
+        M.add(f, whoosh(.2, .2, down=False))     # you send
+        M.add(f, ping(1568, .2, .3))
+    for a, b in ((45, 75), (120, 150), (222, 240)):
+        M.typing(a, b)
+    for f in (75, 150, 165, 180):
+        M.add(f, coach_ping(.5))
+    M.add(240, coach_ping(.55))                  # Get it, big dog.
+    M.add(240, thud(.7))
+    return M
+
+
 REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day, 'barbell': barbell,
-         'system': system}
+         'system': system, 'fit_check': fit_check}
 
 
 def mux(wav, name, dst):
