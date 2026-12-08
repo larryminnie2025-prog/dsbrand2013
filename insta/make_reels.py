@@ -69,7 +69,7 @@ def alarm_assets():
     def clock(t):
         L = Image.new('RGBA', (W, 380), (0, 0, 0, 0))
         d = ImageDraw.Draw(L)
-        center(d, 0, 'Monday 7 December', inter(40, 'Medium'), WHITE)
+        center(d, 0, 'Thursday 10 December', inter(40, 'Medium'), WHITE)
         center(d, 40, t, inter(260, 'SemiBold'), WHITE)
         return L
 
