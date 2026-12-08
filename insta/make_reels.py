@@ -281,7 +281,122 @@ def boys_frame(A, f):
     return out
 
 
+# ---------------- barbell: how much should I lift? ----------------
+
+BB_Y, BB_CX = 900, 470               # bar centre line; kept left of the app's buttons
+COL_L, COL_R, END_L, END_R = 250, 690, 80, 860
+PAIRS = [(20, 30), (20, 90), (25, 150), (25, 210)]   # (plate kg, slam frame) - lands on the beat
+FLY = {3: 232, 2: 237, 1: 242}                        # outer plates leave first
+BB_LINES = [  # coach lines, his own words; each replaces the last
+    (45, ['~F**KN~ LIFT MORE.'], 120),
+    (105, ['MY GIRLFRIEND', 'LIFTS ~HARDER.~'], 120),
+    (165, ['YOU WANT TO BE', 'F**KN FRAIL? ~LIFT.~'], 120),
+    (225, ['~DROP THE WEIGHT.~'], 150),
+    (270, ['LIFT IT', '~F**KN PROPERLY.~'], 150),
+]
+
+
+def plate_img(kg):
+    w, h = (36, 330) if kg == 20 else (42, 360)
+    L = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(L)
+    d.rounded_rectangle((0, 0, w - 1, h - 1), 8, fill=(WHITE if kg == 20 else PINK) + (255,))
+    d.rectangle((3, h // 2 - 40, w - 4, h // 2 + 40), fill=(60, 58, 62, 255))
+    T = Image.new('RGBA', (90, 40), (0, 0, 0, 0))
+    center(ImageDraw.Draw(T), 0, str(kg), anton(32), BLACK, cx=45)
+    T = T.rotate(90, expand=True)
+    L.alpha_composite(T, ((w - T.width) // 2, 40))
+    L.alpha_composite(T, ((w - T.width) // 2, h - 40 - T.height))
+    return L
+
+
+def barbell_assets():
+    head = Image.new('RGBA', (W, 460), (0, 0, 0, 0))
+    d = ImageDraw.Draw(head)
+    spaced(d, 190, 'POV', cinzel(34), PINK, 12)
+    center(d, 240, 'YOU ASK THE GARAGE COACH', anton(68), WHITE)
+    center(d, 318, 'HOW MUCH TO LIFT', anton(68), WHITE)
+    kgs = {k: text_layer([(f'~{k} KG~' if k == 200 else f'{k} ~KG~')], 190) for k in (20, 60, 100, 150, 200)}
+    return dict(bg=garage_bg('garage_door', bright=0.26), head=head, kgs=kgs,
+                plates={20: plate_img(20), 25: plate_img(25)},
+                lines=[(st, text_layer(ls, fs)) for st, ls, fs in BB_LINES], sign=signoff())
+
+
+def barbell_frame(A, f):
+    END = 330
+    if f >= END:
+        return A['sign'].copy()
+    im = A['bg'].copy()
+    im.alpha_composite(A['head'], (0, 0))
+
+    # screen shake on every slam
+    hits = [st for _, st in PAIRS] + [225]
+    last = max([h for h in hits if h <= f], default=-99)
+    k = max(0, 1 - (f - last) / 8)
+    sx, sy = int(14 * k * (1 if f % 2 else -1)), int(10 * k * (1 if f % 3 else -1))
+
+    # bar bends under 200 KG, straightens as the plates come off
+    bend = 0.0
+    if 210 <= f < 232:
+        bend = ease((f - 210) / 6) * 46 + 4 * (f % 2)
+    elif 232 <= f < 250:
+        bend = 46 * (1 - ease((f - 232) / 14))
+    yb = lambda x: BB_Y + sy + bend * ((x - BB_CX) / (BB_CX - END_L)) ** 2
+
+    layer = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    pts = lambda a, b: [(x + sx, yb(x)) for x in range(a, b + 1, 10)]
+    d.line(pts(COL_L, COL_R), fill=(176, 172, 176), width=16, joint='curve')
+    d.line(pts(END_L, COL_L), fill=(214, 210, 212), width=28, joint='curve')
+    d.line(pts(COL_R, END_R), fill=(214, 210, 212), width=28, joint='curve')
+    for cxl in (COL_L, COL_R):
+        d.rectangle((cxl - 9 + sx, yb(cxl) - 34, cxl + 9 + sx, yb(cxl) + 34), fill=(90, 88, 92))
+
+    # plates: slide in over 6 frames, landing on the beat; outer ones fly off on DROP THE WEIGHT
+    off_l, off_r = COL_L - 12, COL_R + 12
+    for i, (kg, st) in enumerate(PAIRS):
+        P = A['plates'][kg]
+        if f < st - 6:
+            break
+        t = ease((f - (st - 6)) / 6)
+        xl = off_l - P.width - 4
+        xr = off_r + 4
+        slide = (1 - t) * 560
+        fx = fy = rot = 0
+        if i in FLY and f >= FLY[i]:
+            u = f - FLY[i]
+            fx, fy, rot = 46 * u, 3.2 * u * u - 18 * u, 4 * u
+        for side, x0 in ((-1, xl - slide), (1, xr + slide)):
+            x = x0 + side * fx + sx
+            y = yb(x + P.width / 2) - P.height / 2 + fy
+            Q = P.rotate(side * -rot, expand=True, resample=Image.BICUBIC) if rot else P
+            if -Q.width < x < W and y < H:
+                layer.alpha_composite(Q, (int(x - (Q.width - P.width) / 2), int(y - (Q.height - P.height) / 2)))
+        off_l -= P.width + 4
+        off_r += P.width + 4
+
+    # weight counter
+    kg = 20
+    for i, (pk, st) in enumerate(PAIRS):
+        if f >= st:
+            kg += 2 * pk
+    for i, fs in FLY.items():
+        if f >= fs:
+            kg -= 2 * PAIRS[i][0]
+    kst = max([st for _, st in PAIRS if st <= f] + [s for s in FLY.values() if s <= f], default=0)
+    pop(layer, A['kgs'][kg], (sx, 480 + sy), f, kst, frames=4)
+    im.alpha_composite(layer)
+
+    # coach line
+    cur = [(st, L) for st, L in A['lines'] if st <= f]
+    if cur:
+        st, L = cur[-1]
+        pop(im, L, (0, 1190), f, st, frames=4)
+    return im
+
+
 REELS = {
+    'barbell': (barbell_assets, barbell_frame, 408, 'DSGym_Reel_barbell.mp4', [20, 60, 120, 180, 214, 228, 240, 290, 340]),
     'alarm': (alarm_assets, alarm_frame, 348, 'DSGym_Reel_5am_alarm.mp4', [160, 200, 240, 300]),
     'boys': (boys_assets, boys_frame, 408, 'DSGym_Reel_the_boys.mp4', [110, 165, 225, 300]),
     'fight': (fight_assets, fight_frame, 363, 'DSGym_Reel_light_day.mp4', [65, 160, 200, 250, 320]),

@@ -11,7 +11,7 @@ Each Reel is arranged: filtered intro -> one beat of silence -> the drop lands o
 punch line -> hard stop and a big hit on the sign-off card.
 
 Run:  python3 make_music.py sample          -> The Boys clip in both styles, to choose from
-      python3 make_music.py all phonk|trap  -> all three Reels in that style
+      python3 make_music.py all phonk|trap [reel ...]  -> the Reels in that style (default: all)
 """
 import os, sys, subprocess, json, wave
 import numpy as np
@@ -325,7 +325,35 @@ def light_day(style):
     return M
 
 
-REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day}
+def clank(vol=.6):
+    """Plates slamming onto the sleeve: a thud plus a short metal ring."""
+    n = int(.9 * SR); x = ts(n)
+    ring = sum(a * np.sin(2 * np.pi * f * x) * np.exp(-x / d)
+               for f, a, d in ((410, 1., .22), (1130, .6, .12), (1870, .45, .08), (2690, .3, .05)))
+    hitn = hp(rng.standard_normal(n), 1500) * np.exp(-x / .01) * .6
+    out = .45 * ring + hitn
+    th = thud(.9)
+    out[:len(th)] += th
+    return vol * out
+
+
+def barbell(style):
+    M = Mix(408)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=150, end=330, mutes=[(225, 270)])
+    for f, v in ((30, .55), (90, .6), (150, .7), (210, .85)):
+        M.add(f, clank(v))                      # plates land on the downbeat
+    for f in (45, 105, 165):
+        M.add(f, coach_ping(.45))
+    M.add(225, thud(.9))                        # DROP THE WEIGHT. - beat cuts out
+    for f, v in ((232, .4), (237, .35), (242, .3)):
+        M.add(f, whoosh(.45, v))
+    for f, v in ((250, .35), (255, .3), (260, .25)):
+        M.add(f, clank(v))                      # plates hit the floor
+    M.add(270, thud(.8))                        # LIFT IT F**KN PROPERLY. - beat back in
+    return M
+
+
+REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day, 'barbell': barbell}
 
 
 def mux(wav, name, dst):
@@ -350,7 +378,8 @@ if __name__ == '__main__':
             mux(wav, 'the_boys', os.path.join(HERE, f'DSGym_music_{"AB"[i]}_{style}.mp4'))
     else:
         style = sys.argv[2]
-        for name, fn in REELS.items():
+        only = sys.argv[3:] or list(REELS)
+        for name, fn in ((k, REELS[k]) for k in only):
             wav = f'{SCR}/{name}_{style}.wav'
             fn(style).write(wav)
             mux(wav, name, os.path.join(HERE, f'DSGym_Reel_{name}_sound.mp4'))
