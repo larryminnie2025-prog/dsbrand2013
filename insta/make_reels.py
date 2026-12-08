@@ -395,7 +395,90 @@ def barbell_frame(A, f):
     return im
 
 
+# ---------------- system screen: motivation fails, discipline installs ----------------
+
+WX0, WX1, WY0, WY1 = 80, 860, 500, 1170       # window, clear of the app's buttons
+SYS_ERR, SYS_INST, SYS_DONE = 90, 120, 165
+SYS_TICKS = [('DISCIPLINE', 165), ('STRENGTH', 180), ('FAITH', 195)]
+
+
+def check(d, x, y, s, col, w=9):
+    d.line((x, y + s * .5, x + s * .38, y + s * .88, x + s, y + s * .1), fill=col, width=w, joint='curve')
+
+
+def system_assets():
+    head = Image.new('RGBA', (W, 460), (0, 0, 0, 0))
+    d = ImageDraw.Draw(head)
+    spaced(d, 190, 'POV', cinzel(34), PINK, 12)
+    center(d, 240, 'YOUR BRAIN', anton(68), WHITE)
+    center(d, 318, 'AT 5AM', anton(68), WHITE)
+    err = Image.new('RGBA', (WX1 - WX0 - 80, 300), (0, 0, 0, 0))
+    d = ImageDraw.Draw(err)
+    d.rounded_rectangle((0, 0, err.width - 1, 299), 26, fill=(42, 10, 24, 250), outline=PINK, width=5)
+    spaced(d, 30, 'ERROR', cinzel(30), PINK, 12, cx=err.width / 2)
+    center(d, 76, 'MOTIVATION', anton(76), WHITE, cx=err.width / 2)
+    center(d, 168, 'NOT FOUND.', anton(76), PINK, cx=err.width / 2)
+    ticks = []
+    for word, st in SYS_TICKS:
+        L = Image.new('RGBA', (WX1 - WX0 - 80, 86), (0, 0, 0, 0))
+        d = ImageDraw.Draw(L)
+        d.rounded_rectangle((0, 8, 70, 78), 14, fill=PINK)
+        check(d, 14, 24, 42, BLACK)
+        d.text((100, 0), word, font=anton(72), fill=WHITE)
+        ticks.append((L, st))
+    return dict(bg=garage_bg('garage_cables', bright=0.22), head=head, err=err, ticks=ticks,
+                l1=text_layer(['YOU AGAINST YOU.'], 120), l2=text_layer(['~RIP IT, BIG DOG.~'], 120),
+                sign=signoff())
+
+
+def system_frame(A, f):
+    END = 285
+    if f >= END:
+        return A['sign'].copy()
+    im = A['bg'].copy()
+    im.alpha_composite(A['head'], (0, 0))
+    k = max(0, 1 - (f - SYS_ERR) / 8) if f >= SYS_ERR else 0
+    sx = int(16 * k * (1 if f % 2 else -1))
+
+    win = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(win)
+    d.rounded_rectangle((WX0, WY0, WX1, WY1), 34, fill=(18, 17, 20, 235), outline=(52, 50, 56), width=2)
+    d.line((WX0, WY0 + 78, WX1, WY0 + 78), fill=(52, 50, 56), width=2)
+    ready = f >= 200
+    d.ellipse((WX0 + 32, WY0 + 28, WX0 + 54, WY0 + 50), fill=PINK if ready or f % 30 < 20 else (90, 30, 55))
+    d.text((WX0 + 74, WY0 + 22), 'SYSTEM  ·  READY' if ready else 'SYSTEM  ·  05:00', font=inter(30, 'Bold'),
+           fill=PINK if ready else GREY)
+
+    def bar(y, label, pct, col):
+        d.text((WX0 + 40, y), label, font=inter(40, 'SemiBold'), fill=WHITE)
+        p = f'{int(pct)}%'
+        d.text((WX1 - 40 - d.textlength(p, font=inter(40, 'SemiBold')), y), p, font=inter(40, 'SemiBold'), fill=col)
+        d.rounded_rectangle((WX0 + 40, y + 66, WX1 - 40, y + 94), 14, fill=(48, 46, 52))
+        w = (WX1 - WX0 - 80) * pct / 100
+        if w > 28:
+            d.rounded_rectangle((WX0 + 40, y + 66, WX0 + 40 + w, y + 94), 14, fill=col)
+
+    if f < SYS_INST:
+        # crawls to 3% and stalls; goes grey when it fails
+        pct = min(3, max(0, (f - 15) / 22)) if f >= 15 else 0
+        bar(WY0 + 120, 'Loading MOTIVATION', pct, PINK if f < SYS_ERR else (110, 106, 112))
+    else:
+        pct = 100 * ease((f - SYS_INST) / (SYS_DONE - SYS_INST)) ** 1.2 if f < SYS_DONE else 100
+        bar(WY0 + 120, 'Installing DISCIPLINE', pct, PINK)
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    out.alpha_composite(win, (sx, 0))
+    if SYS_ERR <= f < SYS_INST:
+        pop(out, A['err'], (WX0 + 40 + sx, WY0 + 290), f, SYS_ERR, frames=4)
+    for i, (L, st) in enumerate(A['ticks']):
+        pop(out, L, (WX0 + 40, WY0 + 290 + i * 112), f, st, frames=4)
+    im.alpha_composite(out)
+    pop(im, A['l1'], (0, 1225), f, 210, frames=4)
+    pop(im, A['l2'], (0, 1355), f, 240, frames=4)
+    return im
+
+
 REELS = {
+    'system': (system_assets, system_frame, 363, 'DSGym_Reel_system.mp4', [60, 100, 140, 170, 200, 225, 250, 300]),
     'barbell': (barbell_assets, barbell_frame, 408, 'DSGym_Reel_barbell.mp4', [20, 60, 120, 180, 214, 228, 240, 290, 340]),
     'alarm': (alarm_assets, alarm_frame, 348, 'DSGym_Reel_5am_alarm.mp4', [160, 200, 240, 300]),
     'boys': (boys_assets, boys_frame, 408, 'DSGym_Reel_the_boys.mp4', [110, 165, 225, 300]),

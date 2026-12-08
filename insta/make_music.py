@@ -353,7 +353,37 @@ def barbell(style):
     return M
 
 
-REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day, 'barbell': barbell}
+def error_buzz(vol=.45):
+    """Two short low blasts: the system failing."""
+    out = np.zeros(int(.4 * SR))
+    for st in (0, .2):
+        n = int(.14 * SR); x = ts(n)
+        b = (np.sign(np.sin(2 * np.pi * 98 * x)) + .5 * np.sign(np.sin(2 * np.pi * 147 * x))) * np.clip(x / .004, 0, 1)
+        b[-int(.01 * SR):] *= np.linspace(1, 0, int(.01 * SR))
+        i = int(st * SR)
+        out[i:i + n] += lp(b, 1800)
+    return vol * out
+
+
+def system(style):
+    M = Mix(363)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=210, end=285, mutes=[(90, 120)])
+    for f in (15, 37, 59, 81):
+        M.add(f, tick(.35))                     # loading crawls
+    M.add(90, error_buzz())                     # MOTIVATION NOT FOUND - music dies
+    M.add(90, thud(.6))
+    M.add(120, whoosh(.5, .3, down=False))      # installing DISCIPLINE
+    M.typing(120, 165)
+    for f, hzv in ((165, 659), (180, 880), (195, 1047)):
+        M.add(f, ping(hzv, .35, .5))            # DISCIPLINE / STRENGTH / FAITH
+    M.add(210, thud(.8))                        # YOU AGAINST YOU. - drop
+    M.add(210, coach_ping(.45))
+    M.add(240, thud(.7))                        # RIP IT, BIG DOG.
+    return M
+
+
+REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day, 'barbell': barbell,
+         'system': system}
 
 
 def mux(wav, name, dst):
