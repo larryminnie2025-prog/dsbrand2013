@@ -11,6 +11,7 @@ Each Reel is arranged: filtered intro -> one beat of silence -> the drop lands o
 punch line -> hard stop and a big hit on the sign-off card.
 
 Run:  python3 make_music.py sample          -> The Boys clip in both styles, to choose from
+      python3 make_music.py private phonk [name ...]  -> the private Reels in ../private
       python3 make_music.py all phonk|trap [reel ...]  -> the Reels in that style (default: all)
 """
 import os, sys, subprocess, json, wave
@@ -397,12 +398,64 @@ def fit_check(style):
     return M
 
 
+# ---------- private Reels (from his own garage photos; never committed) ----------
+def face_reveal(style):
+    M = Mix(378)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=120, end=300)
+    M.add(0, whoosh(.3, .25, down=False))
+    for f, hzv in ((60, 880), (75, 880), (90, 1319)):
+        M.add(f, ping(hzv, .3, .5))              # 3, 2, 1
+    M.add(120, thud(.95))                        # the reveal lands on the drop
+    M.add(120, whoosh(.6, .4))
+    for f in (150, 195, 240):
+        M.add(f, coach_ping(.5))
+    M.add(240, thud(.6))                         # GET IT, BIG DOG.
+    return M
+
+
+def again(style):
+    from make_private_reels import ag_state
+    M = Mix(378)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=180, end=300, gap=False, mutes=[(150, 180)])
+    prev = None
+    for f in range(300):
+        st = ag_state(f)[0]
+        if prev is not None and st != prev:
+            if st == 'down':
+                M.add(f, clank(.45 if f < 180 else .3))   # the stack lands
+            else:
+                M.add(f, whoosh(.18, .15, down=False))
+        prev = st
+    M.add(0, coach_ping(.45))
+    M.add(150, thud(.9))                         # DID I SAY ONE MORE? - beat stops dead
+    M.add(180, thud(.9))                         # ANOTHER REP. - drop
+    M.add(225, coach_ping(.5))
+    M.add(270, thud(.7))
+    return M
+
+
+def dress_code(style):
+    M = Mix(363)
+    M.a[:, :] += MUSIC * render_bed(style, M.a.shape[1], drop=180, end=285)
+    M.add(4, thud(.5))                           # DRESS CODE.
+    M.add(60, whoosh(.35, .35))                  # punch in on the print
+    M.add(60, thud(.6))
+    M.add(122, thud(.6))                         # SECURITY ON THE DOOR.
+    M.add(180, thud(.95))                        # HELD DOWN? - drop
+    M.add(180, coach_ping(.5))
+    M.add(225, ping(1319, .3, .45))              # YOU'RE IN.
+    return M
+
+
+PRIVATE = {'face_reveal': face_reveal, 'again': again, 'dress_code': dress_code}
+PRIV_DIR = os.path.join(os.path.dirname(HERE), 'private')
+
 REELS = {'the_boys': boys, '5am_alarm': alarm_reel, 'light_day': light_day, 'barbell': barbell,
          'system': system, 'fit_check': fit_check}
 
 
-def mux(wav, name, dst):
-    src = os.path.join(HERE, f'DSGym_Reel_{name}.mp4')
+def mux(wav, name, dst, src=None):
+    src = src or os.path.join(HERE, f'DSGym_Reel_{name}.mp4')
     m = subprocess.run(['ffmpeg', '-hide_banner', '-i', wav, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json',
                         '-f', 'null', '-'], capture_output=True, text=True).stderr
     j = json.loads(m[m.rindex('{'):])
@@ -421,6 +474,13 @@ if __name__ == '__main__':
             wav = f'{SCR}/boys_{style}.wav'
             boys(style).write(wav)
             mux(wav, 'the_boys', os.path.join(HERE, f'DSGym_music_{"AB"[i]}_{style}.mp4'))
+    elif mode == 'private':
+        style = sys.argv[2]
+        for name in sys.argv[3:] or list(PRIVATE):
+            wav = f'{SCR}/private_{name}_{style}.wav'
+            PRIVATE[name](style).write(wav)
+            mux(wav, name, os.path.join(PRIV_DIR, f'DSGym_Private_{name}_sound.mp4'),
+                src=os.path.join(PRIV_DIR, f'DSGym_Private_{name}.mp4'))
     else:
         style = sys.argv[2]
         only = sys.argv[3:] or list(REELS)
