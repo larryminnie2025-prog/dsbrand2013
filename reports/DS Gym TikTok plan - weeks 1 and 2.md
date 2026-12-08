@@ -1,6 +1,6 @@
 # DS Gym TikTok: weeks 1 and 2
 
-**Every clip now ends on a DS Gym tee.** Six clips are scheduled over two weeks. Each one opens with a joke and ends on the tee that matches it. Every post is tap-to-post: nothing goes live until you tap the ping.
+**Every clip now ends on a DS Gym tee.** Six clips are scheduled over two weeks. Each one opens with a joke and ends on the tee that matches it. Four are tap-to-post. Tue 15 and Thu 17 Dec post on their own, as a test.
 
 ## What's scheduled
 
@@ -9,8 +9,8 @@
 | Tue 8 Dec, 6pm | The Boys group chat | THE BOYS ARE IN. (crew photo) |
 | Thu 10 Dec, 6pm | Your 5am alarm | FOR THE 5AM CREW. (Love That Pain tee) |
 | Sat 12 Dec, 10am | Light day text fight | NO LIGHT DAYS. (Suffer to Grow tee) |
-| Tue 15 Dec, 6pm | How much should I lift? | LIFT IT PROPERLY. (Spartan tee) |
-| Thu 17 Dec, 6pm | Your brain at 5am | DISCIPLINE INSTALLED. (Discipline · Strength · Faith tee) |
+| Tue 15 Dec, 6pm (posts itself) | How much should I lift? | LIFT IT PROPERLY. (Spartan tee) |
+| Thu 17 Dec, 6pm (posts itself) | Your brain at 5am | DISCIPLINE INSTALLED. (Discipline · Strength · Faith tee) |
 | Sat 19 Dec, 10am | Fit check (new, tee-led) | FIT CHECK: PASSED. (Love That Pain tee) |
 
 Every end card shows the tee photo, then DS GYM TEES, the shop link, "from $50", and DM ME · JOIN THE CREW. All clips use beat A (phonk), made from scratch, so TikTok can't mute it for copyright.
@@ -39,9 +39,9 @@ Every coach line is yours, word for word. I wrote these, so change any of them:
 - **When the ping comes:** tap it, don't add a song, post it, and put the phone down. Replying to comments is optional.
 - **Results:** they'll show up in this chat on Wednesday, Friday and Sunday at 7pm.
 
-## Waiting for your yes
+## Done, and what only you can do
 
-1. **A discount code for TikTok viewers**, for example CREW10 in Square. It shows exactly how many tee sales come from TikTok. This changes your Square store.
-2. **Auto-posting test.** Two of the week 2 posts would go up on their own, to compare their views with the ones you tap.
-3. **The shop link in your TikTok bio.** You switch to a Business account and verify it with your ABN. Only you can do this.
-4. **Your voice.** Record the coach lines on your phone and I'll put them in the clips. It's the biggest trust boost for selling.
+1. **Auto-posting test: done.** Tue 15 and Thu 17 Dec will post on their own at 6pm. Week 1's Tue and Thu posts went up by tap at the same times, so the views will show whether tapping does any better.
+2. **CREW10 discount code: you have to make it.** Square has no tool that can create codes for your online store, so it can't be done from here. In the Square Dashboard go to **Online > Items > Coupons > Create Coupon**. Set the code to CREW10, 10% off all items, then save. Once it's live, I'll add "CODE CREW10" to the end cards so you can count TikTok sales.
+3. **Shop link in your bio: only you can do this.** In TikTok go to **Profile > menu > Settings > Account > Switch to Business Account**, then verify it with your ABN. The link can go in your bio once you're verified.
+4. **Your voice: only you can do this.** Hold your phone a hand away with no music on. Say each coach line with a one-second pause between lines, and send me the video.
